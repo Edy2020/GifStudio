@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIFStudio</title>
+<meta name="description" content="Editor profesional de GIF animados. Crea, edita y exporta GIFs de alta calidad desde tu navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-app: #121212;
+  --bg-panel: #1a1a1a;
+  --bg-surface: #222222;
+  --bg-elevated: #2a2a2a;
+  --bg-input: #181818;
+  --bg-hover: #333333;
+  --bg-active: #3a3a3a;
+  --bg-toolbar: #1e1e1e;
+  --text-primary: #d0d0d0;
+  --text-secondary: #888888;
+  --text-muted: #555555;
+  --text-bright: #ffffff;
+  --accent: #4a90d9;
+  --accent-hover: #5da0e9;
+  --accent-active: #3a7bc8;
+  --accent-dim: rgba(74,144,217,0.15);
+  --border: #2e2e2e;
+  --border-light: #3a3a3a;
+  --danger: #e74c3c;
+  --danger-hover: #ff5c4d;
+  --success: #2ecc71;
+  --warning: #f39c12;
+  --playhead: #e74c3c;
+  --clip-bg: #3a5f7f;
+  --clip-selected: #5a9fd4;
+  --clip-hover: #4a7a9e;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.4);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.5);
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-xs: 10px;
+  --font-sm: 11px;
+  --font-base: 12px;
+  --font-md: 13px;
+  --font-lg: 14px;
+  --transition: 150ms ease;
+  --toolbar-h: 42px;
+  --panel-header-h: 32px;
+  --timeline-min-h: 140px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-base);
+  color: var(--text-primary);
+  background: var(--bg-app);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+input, select, button, textarea { font-family: inherit; font-size: inherit; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+a { color: var(--accent); text-decoration: none; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-panel); }
+::-webkit-scrollbar-thumb { background: var(--bg-active); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+::-webkit-scrollbar-corner { background: var(--bg-panel); }
+#app {
+  display: grid;
+  grid-template-rows: var(--toolbar-h) 1fr 4px 200px;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+#workspace {
+  display: grid;
+  grid-template-columns: 230px 1fr 240px;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  min-height: 200px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  overflow: hidden;
+  min-height: 0;
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--panel-header-h);
+  min-height: var(--panel-header-h);
+  padding: 0 10px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.panel-body { flex: 1; overflow: auto; position: relative; min-height: 0; }
+.v-divider {
+  width: 1px;
+  background: var(--border);
+  cursor: col-resize;
+  position: relative;
+  z-index: 2;
+}
+.v-divider:hover, .v-divider.active { background: var(--accent); }
+.h-divider {
+  height: 4px;
+  background: var(--border);
+  cursor: row-resize;
+  position: relative;
+  z-index: 5;
+}
+.h-divider:hover, .h-divider.active { background: var(--accent); }
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.toolbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px 0 2px;
+  user-select: none;
+  cursor: default;
+}
+.logo-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.logo-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.logo-text {
+  font-family: var(--font-family);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  color: var(--text-bright);
+  display: flex;
+  align-items: center;
+}
+.logo-text-sub {
+  font-weight: 400;
+  color: var(--text-secondary);
+  letter-spacing: 0px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.toolbar-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--border-light);
+  margin: 0 6px;
+}
+.toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+}
+.toolbar-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.toolbar-btn:active { background: var(--bg-active); }
+.toolbar-btn.active { background: var(--accent-dim); color: var(--accent); }
+.toolbar-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.toolbar-label {
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.toolbar-input {
+  width: 56px;
+  height: 24px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0 5px;
+  text-align: center;
+  font-size: var(--font-sm);
+}
+.toolbar-input:focus { border-color: var(--accent); }
+.toolbar-input-sm { width: 42px; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.toolbar-select {
+  height: 24px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0 4px;
+  font-size: var(--font-sm);
+  cursor: pointer;
+}
+.toolbar-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+.toolbar-checkbox input { cursor: pointer; accent-color: var(--accent); }
+.toolbar-spacer { flex: 1; }
+#library-panel { border-right: 1px solid var(--border); }
+#library-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  padding: 20px;
+  text-align: center;
+  gap: 10px;
+}
+#library-empty svg { opacity: 0.3; }
+#library-items { padding: 4px; }
+.lib-item {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  cursor: grab;
+  transition: background var(--transition);
+  position: relative;
+}
+.lib-item:hover { background: var(--bg-hover); }
+.lib-item.selected { background: var(--accent-dim); }
+.lib-item-thumb {
+  width: 48px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.lib-item-info { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.lib-item-name {
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.lib-item-meta {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-item-uses {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 9px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  padding: 1px 5px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.lib-item-add {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: all var(--transition);
+  padding: 0;
+}
+.lib-item:hover .lib-item-add {
+  opacity: 0.85;
+}
+.lib-item-add:hover {
+  opacity: 1 !important;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  transform: scale(1.1);
+}
+.lib-item-add svg {
+  width: 12px;
+  height: 12px;
+}
+.lib-sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.lib-sort-btn {
+  font-size: var(--font-xs);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+.lib-sort-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.lib-sort-btn.active { color: var(--accent); }
+#preview-panel { display: flex; flex-direction: column; }
+#preview-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-app);
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+#preview-canvas {
+  image-rendering: auto;
+  box-shadow: var(--shadow-lg);
+  max-width: 100%;
+  max-height: 100%;
+}
+#preview-info {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  background: rgba(0,0,0,0.6);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+#preview-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.preview-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.preview-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.preview-btn:active { background: var(--bg-active); }
+.preview-btn.active { color: var(--accent); }
+.preview-btn svg { width: 14px; height: 14px; }
+.preview-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.preview-label {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.preview-speed {
+  font-size: var(--font-xs);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 2px 4px;
+  cursor: pointer;
+  min-width: 38px;
+  text-align: center;
+}
+.preview-zoom-group { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+#properties-panel { border-left: 1px solid var(--border); }
+#properties-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  padding: 20px;
+  text-align: center;
+}
+.prop-section {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.prop-section-title {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.prop-label {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  min-width: 60px;
+}
+.prop-value {
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-input {
+  width: 80px;
+  height: 22px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0 5px;
+  text-align: right;
+  font-size: var(--font-sm);
+}
+.prop-input:focus { border-color: var(--accent); }
+.prop-input-sm { width: 55px; }
+.prop-select {
+  height: 22px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0 4px;
+  font-size: var(--font-sm);
+  cursor: pointer;
+}
+.prop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.prop-btn:hover { background: var(--bg-hover); border-color: var(--border-light); }
+.prop-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; vertical-align: middle; }
+.prop-btn-danger { color: var(--danger); }
+.prop-btn-danger:hover { background: rgba(231,76,60,0.1); border-color: var(--danger); }
+.prop-btn-full { width: 100%; justify-content: center; }
+.help-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: bold;
+  margin-left: 6px;
+  cursor: help;
+  position: relative;
+  vertical-align: middle;
+  border: 1px solid var(--border-light);
+}
+.help-icon:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.help-icon[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  background: #191c21;
+  color: #e0e6ed;
+  border: 1px solid var(--border-light);
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  font-size: 11px;
+  font-weight: normal;
+  white-space: normal;
+  width: 250px;
+  z-index: 99999;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.8);
+  pointer-events: none;
+  line-height: 1.4;
+  text-align: left;
+}
+.help-icon.help-down[data-tooltip]:hover::after {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+#timeline-panel {
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+#timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  height: 30px;
+  min-height: 30px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+#timeline-header-title {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+.tl-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.tl-badge {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tl-zoom-slider {
+  width: 90px;
+  height: 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+#timeline-body {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+#timeline-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#timeline-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  pointer-events: none;
+}
+#timeline-scrollbar {
+  height: 12px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  position: relative;
+  cursor: pointer;
+}
+#timeline-scroll-thumb {
+  position: absolute;
+  top: 2px;
+  height: 8px;
+  min-width: 30px;
+  background: var(--bg-active);
+  border-radius: 4px;
+  cursor: grab;
+}
+#timeline-scroll-thumb:hover { background: var(--text-muted); }
+#context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 180px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 4px 0;
+  overflow: hidden;
+}
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background var(--transition);
+  white-space: nowrap;
+}
+.ctx-item:hover { background: var(--accent); color: var(--text-bright); }
+.ctx-item svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.7; }
+.ctx-item:hover svg { opacity: 1; }
+.ctx-shortcut { margin-left: auto; font-size: var(--font-xs); color: var(--text-muted); }
+.ctx-item:hover .ctx-shortcut { color: rgba(255,255,255,0.6); }
+.ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+.ctx-item.danger { color: var(--danger); }
+.ctx-item.danger:hover { background: var(--danger); color: var(--text-bright); }
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 150ms ease;
+}
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  min-width: 380px;
+  max-width: 500px;
+  max-height: 85vh;
+  overflow: visible;
+  animation: slideUp 200ms ease;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: var(--font-lg); font-weight: 600; color: var(--text-primary); }
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.modal-close svg { width: 14px; height: 14px; }
+.modal-body { padding: 16px; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.modal-label { font-size: var(--font-sm); color: var(--text-secondary); }
+.modal-input {
+  width: 100px;
+  height: 26px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0 8px;
+  text-align: center;
+}
+.modal-input:focus { border-color: var(--accent); }
+.modal-select {
+  height: 26px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0 6px;
+  cursor: pointer;
+}
+.modal-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.modal-checkbox input { accent-color: var(--accent); cursor: pointer; }
+.btn {
+  padding: 6px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: var(--font-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.btn-secondary:hover { background: var(--bg-hover); }
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white;
+}
+.btn-danger:hover { background: var(--danger-hover); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: var(--bg-surface);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 100ms linear;
+  width: 0%;
+}
+.progress-text {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  text-align: center;
+  margin-top: 4px;
+}
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  max-width: 360px;
+  pointer-events: auto;
+  animation: slideIn 250ms ease;
+}
+.toast.toast-exit { animation: slideOut 200ms ease forwards; }
+.toast-success { border-left: 3px solid var(--success); }
+.toast-error { border-left: 3px solid var(--danger); }
+.toast-warning { border-left: 3px solid var(--warning); }
+.toast-info { border-left: 3px solid var(--accent); }
+#drop-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(74,144,217,0.08);
+  border: 3px dashed var(--accent);
+  z-index: 5000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+#drop-overlay.visible { display: flex; }
+#drop-overlay-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 500;
+}
+#drop-overlay-content svg { width: 48px; height: 48px; opacity: 0.8; }
+[data-tooltip] { position: relative; }
+[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: #111;
+  color: var(--text-primary);
+  font-size: var(--font-xs);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+  animation: fadeIn 100ms ease;
+}
+#toolbar [data-tooltip]:hover::after {
+  top: calc(100% + 6px);
+  bottom: auto;
+  z-index: 1000;
+  border: 1px solid var(--border-light);
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hidden { display: none !important; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.color-input { width: 30px; height: 22px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; cursor: pointer; padding: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <div class="toolbar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H19C20.1 3 21 3.9 21 5V16" stroke="var(--accent)" stroke-opacity="0.35" stroke-width="1.8"/>
+          <path d="M6 6H17C18.1 6 19 6.9 19 8V19" stroke="var(--accent)" stroke-opacity="0.65" stroke-width="1.8"/>
+          <rect x="3" y="9" width="12" height="12" rx="2.5" fill="none" stroke="#6ab0ff" stroke-width="2"/>
+          <polygon points="7.5,13 11.5,15 7.5,17" fill="var(--accent)" stroke="none"/>
+        </svg>
+      </div>
+      <span class="logo-text" title="GIFStudio - Suite de animación por fotogramas">GIF<span class="logo-text-sub">Studio</span></span>
+    </div>
+    <div class="toolbar-sep" style="margin: 0 12px 0 8px;"></div>
+    <div class="toolbar-group">
+      <button id="btn-new" class="toolbar-btn" data-tooltip="Nuevo Proyecto" title="Nuevo Proyecto"></button>
+      <button id="btn-open" class="toolbar-btn" data-tooltip="Abrir Imágenes" title="Abrir Imágenes"></button>
+      <button id="btn-add" class="toolbar-btn" data-tooltip="Agregar Imágenes" title="Agregar Imágenes"></button>
+      <div class="toolbar-sep"></div>
+      <button id="btn-undo" class="toolbar-btn" data-tooltip="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)"></button>
+      <button id="btn-redo" class="toolbar-btn" data-tooltip="Rehacer (Ctrl+Y)" title="Rehacer (Ctrl+Y)"></button>
+      <div class="toolbar-sep"></div>
+      <button id="btn-export" class="toolbar-btn" data-tooltip="Exportar GIF" title="Exportar GIF"></button>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <div class="toolbar-group">
+      <span class="toolbar-label">FPS</span>
+      <input id="tb-fps" type="number" class="toolbar-input toolbar-input-sm" value="10" min="1" max="60" title="Fotogramas por segundo (Velocidad general de la animación)" data-tooltip="Fotogramas por segundo">
+      <div class="toolbar-sep"></div>
+      <span class="toolbar-label">Tamaño</span>
+      <input id="tb-width" type="number" class="toolbar-input" value="480" min="1" max="4096" title="Ancho del lienzo (píxeles)" data-tooltip="Ancho (px)">
+      <span class="toolbar-label" style="margin:0 1px">×</span>
+      <input id="tb-height" type="number" class="toolbar-input" value="320" min="1" max="4096" title="Alto del lienzo (píxeles)" data-tooltip="Alto (px)">
+      <div class="toolbar-sep"></div>
+      <span class="toolbar-label">Calidad</span>
+      <select id="tb-quality" class="toolbar-input toolbar-input-sm" style="width:auto;cursor:pointer;padding:1px 4px;" title="Calidad de muestreo de color (NeuQuant)" data-tooltip="Calidad de muestreo">
+        <option value="1">Alta</option>
+        <option value="10">Media</option>
+        <option value="20">Baja</option>
+      </select>
+      <div class="toolbar-sep"></div>
+      <label class="toolbar-checkbox" title="Repetir la animación de forma infinita" data-tooltip="Repetir continuamente"><input type="checkbox" id="tb-loop" checked> Loop</label>
+    </div>
+  </header>
+  <div id="workspace">
+    <div id="library-panel" class="panel">
+      <div class="panel-header">
+        <span>Biblioteca</span>
+        <span id="lib-count" style="font-weight:400;text-transform:none;letter-spacing:0;font-size:10px"></span>
+      </div>
+      <div class="lib-sort-bar">
+        <button class="lib-sort-btn active" data-sort="order" title="Ordenar por orden de importación" data-tooltip="Orden de importación">Orden</button>
+        <button class="lib-sort-btn" data-sort="name" title="Ordenar por nombre de archivo (Alfabético)" data-tooltip="Alfabético">Nombre</button>
+        <button class="lib-sort-btn" data-sort="size" title="Ordenar por peso en bytes" data-tooltip="Peso del archivo">Peso</button>
+      </div>
+      <div class="panel-body" id="library-body">
+        <div id="library-empty">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Arrastra imágenes aquí<br>o usa el botón "Abrir"</span>
+        </div>
+        <div id="library-items"></div>
+      </div>
+    </div>
+    <div id="preview-panel" class="panel">
+      <div class="panel-header">
+        <span>Previsualización</span>
+        <span id="preview-frame-info" style="font-weight:400;text-transform:none;letter-spacing:0;font-size:10px"></span>
+      </div>
+      <div id="preview-container">
+        <canvas id="preview-canvas" width="480" height="320"></canvas>
+        <div id="preview-info"></div>
+      </div>
+      <div id="preview-controls">
+        <button id="pv-start" class="preview-btn" data-tooltip="Ir al inicio (Home)" title="Ir al inicio (Home)"></button>
+        <button id="pv-prev" class="preview-btn" data-tooltip="Frame anterior (←)" title="Frame anterior (←)"></button>
+        <button id="pv-play" class="preview-btn" data-tooltip="Reproducir (Espacio)" title="Reproducir (Espacio)"></button>
+        <button id="pv-stop" class="preview-btn" data-tooltip="Detener" title="Detener"></button>
+        <button id="pv-next" class="preview-btn" data-tooltip="Frame siguiente (→)" title="Frame siguiente (→)"></button>
+        <button id="pv-end" class="preview-btn" data-tooltip="Ir al final (End)" title="Ir al final (End)"></button>
+        <div class="preview-sep"></div>
+        <button id="pv-loop" class="preview-btn active" data-tooltip="Loop" title="Loop"></button>
+        <div class="preview-sep"></div>
+        <select id="pv-speed" class="preview-speed" data-tooltip="Velocidad" title="Velocidad">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+        <div class="preview-sep"></div>
+        <span class="preview-label" id="pv-time">0:00.000</span>
+        <div class="preview-zoom-group">
+          <button id="pv-fit" class="preview-btn" data-tooltip="Ajustar" title="Ajustar"></button>
+          <button id="pv-100" class="preview-btn" data-tooltip="100%" title="100%"></button>
+        </div>
+      </div>
+    </div>
+    <div id="properties-panel" class="panel">
+      <div class="panel-header"><span>Propiedades</span></div>
+      <div class="panel-body" id="properties-body">
+        <div id="properties-empty">Selecciona un frame en la timeline</div>
+        <div id="properties-content" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+  <div class="h-divider" id="h-divider"></div>
+  <div id="timeline-panel">
+    <div id="timeline-header">
+      <span id="timeline-header-title">Timeline</span>
+      <div class="tl-controls">
+        <span class="toolbar-label" style="margin-left:4px" title="Zoom de la línea de tiempo">Zoom</span>
+        <input id="tb-zoom" type="range" min="1" max="200" value="50" class="tl-zoom-slider" title="Zoom de la línea de tiempo">
+        <span class="tl-badge" id="tl-frame-count">0 fotogramas</span>
+      </div>
+    </div>
+    <div id="timeline-body">
+      <canvas id="timeline-canvas"></canvas>
+      <div id="timeline-empty">Arrastra imágenes desde la biblioteca o importa archivos</div>
+    </div>
+    <div id="timeline-scrollbar">
+      <div id="timeline-scroll-thumb"></div>
+    </div>
+  </div>
+</div>
+<div id="drop-overlay">
+  <div id="drop-overlay-content">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <span>Soltar imágenes aquí</span>
+  </div>
+</div>
+<div id="context-menu" class="hidden"></div>
+<div id="toast-container"></div>
+<input type="file" id="file-input" multiple accept=".png,.jpg,.jpeg,.webp,.bmp,.gif" style="display:none">
+<script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.min.js"></script>
+<script>
+const Icons = {
+  newFile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>`,
+  folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>`,
+  addImage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg>`,
+  stop: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>`,
+  skipStart: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="4" y="4" width="3" height="16" rx="1"/><polygon points="20 4 9 12 20 20 20 4"/></svg>`,
+  skipEnd: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="17" y="4" width="3" height="16" rx="1"/><polygon points="4 4 15 12 4 20 4 4"/></svg>`,
+  prevFrame: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="4" y="5" width="2.5" height="14" rx="1"/><polygon points="18 5 8 12 18 19 18 5"/></svg>`,
+  nextFrame: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="17.5" y="5" width="2.5" height="14" rx="1"/><polygon points="6 5 16 12 6 19 6 5"/></svg>`,
+  loop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>`,
+  undo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>`,
+  redo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>`,
+  paste: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
+  duplicate: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16V4a2 2 0 012-2h12"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  zoomFit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>`,
+  zoom100: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  moveStart: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3" y="4" width="3" height="16" rx="1"/><polygon points="21 4 10 12 21 20"/></svg>`,
+  moveEnd: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="18" y="4" width="3" height="16" rx="1"/><polygon points="3 4 14 12 3 20"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  snap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14H3"/><path d="M21 10H3"/><path d="M12 3v18"/></svg>`,
+  cut: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+};
+class Utils {
+  static id() { return 'id_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36); }
+  static clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  static formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+  static formatTime(ms) {
+    const s = Math.floor(ms / 1000);
+    const m = Math.floor(s / 60);
+    const rem = ms % 1000;
+    return `${m}:${String(s % 60).padStart(2,'0')}.${String(Math.floor(rem)).padStart(3,'0')}`;
+  }
+  static debounce(fn, delay) {
+    let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), delay); };
+  }
+  static throttle(fn, limit) {
+    let last = 0;
+    return (...args) => { const now = Date.now(); if (now - last >= limit) { last = now; fn(...args); } };
+  }
+  static deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+}
+class EventBus {
+  constructor() { this._listeners = {}; }
+  on(event, fn) { (this._listeners[event] = this._listeners[event] || []).push(fn); }
+  off(event, fn) { if (this._listeners[event]) this._listeners[event] = this._listeners[event].filter(f => f !== fn); }
+  emit(event, ...args) { (this._listeners[event] || []).forEach(fn => fn(...args)); }
+}
+class ToastManager {
+  constructor() { this.container = document.getElementById('toast-container'); }
+  show(message, type = 'info', duration = 3000) {
+    const el = document.createElement('div');
+    el.className = `toast toast-${type}`;
+    el.textContent = message;
+    this.container.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('toast-exit');
+      el.addEventListener('animationend', () => el.remove());
+    }, duration);
+  }
+  success(msg) { this.show(msg, 'success'); }
+  error(msg) { this.show(msg, 'error', 5000); }
+  warning(msg) { this.show(msg, 'warning'); }
+  info(msg) { this.show(msg, 'info'); }
+}
+class HistoryManager {
+  constructor(bus) {
+    this.bus = bus;
+    this.undoStack = [];
+    this.redoStack = [];
+    this.maxSize = 100;
+  }
+  push(state) {
+    this.undoStack.push(Utils.deepClone(state));
+    if (this.undoStack.length > this.maxSize) this.undoStack.shift();
+    this.redoStack = [];
+    this.bus.emit('history:changed');
+  }
+  undo(currentState) {
+    if (!this.undoStack.length) return null;
+    this.redoStack.push(Utils.deepClone(currentState));
+    const s = this.undoStack.pop();
+    this.bus.emit('history:changed');
+    return s;
+  }
+  redo(currentState) {
+    if (!this.redoStack.length) return null;
+    this.undoStack.push(Utils.deepClone(currentState));
+    const s = this.redoStack.pop();
+    this.bus.emit('history:changed');
+    return s;
+  }
+  canUndo() { return this.undoStack.length > 0; }
+  canRedo() { return this.redoStack.length > 0; }
+  clear() { this.undoStack = []; this.redoStack = []; this.bus.emit('history:changed'); }
+}
+class StorageManager {
+  constructor() { this.key = 'gifeditor_project'; }
+  save(project) {
+    try {
+      const data = { frames: project.frames, settings: project.settings, tlState: project.tlState };
+      localStorage.setItem(this.key, JSON.stringify(data));
+      const libData = [];
+      project.images.forEach((img, id) => {
+        libData.push({ id, name: img.name, dataUrl: img.dataUrl, width: img.width, height: img.height, size: img.size });
+      });
+      localStorage.setItem(this.key + '_lib', JSON.stringify(libData));
+    } catch(e) {
+      console.warn('Storage save failed:', e.message);
+    }
+  }
+  load() {
+    try {
+      const raw = localStorage.getItem(this.key);
+      const libRaw = localStorage.getItem(this.key + '_lib');
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      data.libraryImages = libRaw ? JSON.parse(libRaw) : [];
+      return data;
+    } catch(e) { return null; }
+  }
+  clear() { localStorage.removeItem(this.key); localStorage.removeItem(this.key + '_lib'); }
+}
+class ContextMenuManager {
+  constructor(bus) {
+    this.bus = bus;
+    this.el = document.getElementById('context-menu');
+    this._hide = this.hide.bind(this);
+    document.addEventListener('click', this._hide);
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('#app') && !e.target.closest('input, textarea')) {
+        e.preventDefault();
+      }
+      if (e.target.closest('#context-menu')) {
+        e.preventDefault();
+        return;
+      }
+      if (!e.target.closest('#timeline-canvas') && !e.target.closest('.lib-item')) {
+        this.hide();
+      }
+    });
+  }
+  show(x, y, items) {
+    this.el.innerHTML = '';
+    items.forEach(item => {
+      if (item.separator) {
+        const sep = document.createElement('div');
+        sep.className = 'ctx-sep';
+        this.el.appendChild(sep);
+        return;
+      }
+      const div = document.createElement('div');
+      div.className = 'ctx-item' + (item.danger ? ' danger' : '');
+      if (item.icon) div.innerHTML = item.icon;
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      div.appendChild(label);
+      if (item.shortcut) {
+        const sc = document.createElement('span');
+        sc.className = 'ctx-shortcut';
+        sc.textContent = item.shortcut;
+        div.appendChild(sc);
+      }
+      div.addEventListener('click', (e) => { e.stopPropagation(); this.hide(); item.action(); });
+      this.el.appendChild(div);
+    });
+    this.el.classList.remove('hidden');
+    const rect = this.el.getBoundingClientRect();
+    const maxX = window.innerWidth - rect.width - 5;
+    const maxY = window.innerHeight - rect.height - 5;
+    this.el.style.left = Math.min(x, maxX) + 'px';
+    this.el.style.top = Math.min(y, maxY) + 'px';
+  }
+  hide() { this.el.classList.add('hidden'); }
+}
+class SelectionManager {
+  constructor(bus) {
+    this.bus = bus;
+    this.selectedIds = new Set();
+  }
+  select(id, multi = false) {
+    if (!multi) this.selectedIds.clear();
+    this.selectedIds.add(id);
+    this.bus.emit('selection:changed', this.getSelected());
+  }
+  deselect(id) {
+    this.selectedIds.delete(id);
+    this.bus.emit('selection:changed', this.getSelected());
+  }
+  toggle(id) {
+    if (this.selectedIds.has(id)) this.selectedIds.delete(id);
+    else this.selectedIds.add(id);
+    this.bus.emit('selection:changed', this.getSelected());
+  }
+  selectRange(ids) {
+    ids.forEach(id => this.selectedIds.add(id));
+    this.bus.emit('selection:changed', this.getSelected());
+  }
+  selectAll(ids) {
+    this.selectedIds = new Set(ids);
+    this.bus.emit('selection:changed', this.getSelected());
+  }
+  clear() {
+    if (this.selectedIds.size === 0) return;
+    this.selectedIds.clear();
+    this.bus.emit('selection:changed', this.getSelected());
+  }
+  isSelected(id) { return this.selectedIds.has(id); }
+  getSelected() { return [...this.selectedIds]; }
+  count() { return this.selectedIds.size; }
+}
+class ImageLibrary {
+  constructor(bus, toast) {
+    this.bus = bus;
+    this.toast = toast;
+    this.images = new Map();
+    this.imageElements = new Map();
+    this.thumbnailElements = new Map();
+    this.sortMode = 'order';
+    this.insertOrder = 0;
+    this.container = document.getElementById('library-items');
+    this.emptyEl = document.getElementById('library-empty');
+    this.countEl = document.getElementById('lib-count');
+    this._setupSortButtons();
+    this._setupDragFromLibrary();
+  }
+  async addFiles(files) {
+    const validExts = ['image/png','image/jpeg','image/webp','image/bmp','image/gif'];
+    let added = 0;
+    for (const file of files) {
+      if (!validExts.includes(file.type)) continue;
+      try {
+        const img = await this._loadFile(file);
+        this.images.set(img.id, img);
+        this.imageElements.set(img.id, img.element);
+        await this._generateThumbnail(img);
+        added++;
+      } catch(e) { console.error('Failed to load image:', e); }
+    }
+    if (added > 0) {
+      this.render();
+      this.bus.emit('library:changed');
+      this.toast.success(`${added} imagen${added > 1 ? 'es' : ''} importada${added > 1 ? 's' : ''}`);
+    }
+    return added;
+  }
+  _loadFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const el = new Image();
+        el.onload = () => {
+          resolve({
+            id: Utils.id(),
+            name: file.name.replace(/\.[^.]+$/, ''),
+            dataUrl, width: el.width, height: el.height,
+            size: file.size, element: el, useCount: 0,
+            order: this.insertOrder++
+          });
+        };
+        el.onerror = reject;
+        el.src = dataUrl;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  async _generateThumbnail(img) {
+    const maxW = 80, maxH = 60;
+    const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+    const w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img.element, 0, 0, w, h);
+    const thumbEl = new Image();
+    thumbEl.src = c.toDataURL('image/jpeg', 0.7);
+    this.thumbnailElements.set(img.id, thumbEl);
+    img.thumbnailUrl = thumbEl.src;
+  }
+  async restoreImage(data) {
+    return new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => {
+        const img = { id: data.id, name: data.name, dataUrl: data.dataUrl, width: data.width, height: data.height, size: data.size, element: el, useCount: 0, order: this.insertOrder++ };
+        this.images.set(img.id, img);
+        this.imageElements.set(img.id, el);
+        this._generateThumbnail(img).then(() => resolve(img));
+      };
+      el.onerror = reject;
+      el.src = data.dataUrl;
+    });
+  }
+  removeImage(id) {
+    this.images.delete(id);
+    this.imageElements.delete(id);
+    this.thumbnailElements.delete(id);
+    this.render();
+    this.bus.emit('library:changed');
+  }
+  getImage(id) { return this.images.get(id); }
+  getElement(id) { return this.imageElements.get(id); }
+  getThumbnail(id) { return this.thumbnailElements.get(id); }
+  updateUseCounts(frames) {
+    this.images.forEach(img => img.useCount = 0);
+    frames.forEach(f => { const img = this.images.get(f.imageId); if (img) img.useCount++; });
+    this.render();
+  }
+  _getSorted() {
+    const arr = [...this.images.values()];
+    switch (this.sortMode) {
+      case 'name': return arr.sort((a, b) => a.name.localeCompare(b.name));
+      case 'size': return arr.sort((a, b) => b.size - a.size);
+      default: return arr.sort((a, b) => a.order - b.order);
+    }
+  }
+  render() {
+    const sorted = this._getSorted();
+    this.emptyEl.style.display = sorted.length ? 'none' : '';
+    this.countEl.textContent = sorted.length ? `${sorted.length} img` : '';
+    this.container.innerHTML = '';
+    sorted.forEach(img => {
+      const el = document.createElement('div');
+      el.className = 'lib-item';
+      el.dataset.imageId = img.id;
+      el.draggable = true;
+      el.innerHTML = `
+        <img class="lib-item-thumb" src="${img.thumbnailUrl || ''}" alt="${img.name}" draggable="false">
+        <div class="lib-item-info">
+          <div class="lib-item-name" title="${img.name}">${img.name}</div>
+          <div class="lib-item-meta">${img.width}×${img.height} · ${Utils.formatBytes(img.size)}</div>
+        </div>
+        ${img.useCount > 0 ? `<span class="lib-item-uses">×${img.useCount}</span>` : ''}
+        <button class="lib-item-add" title="Añadir a la línea de tiempo">${Icons.plus}</button>
+      `;
+      const nameEl = el.querySelector('.lib-item-name');
+      nameEl.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        const input = document.createElement('input');
+        input.value = img.name;
+        input.className = 'prop-input';
+        input.style.cssText = 'width:100%;height:18px;font-size:11px;text-align:left;';
+        nameEl.replaceWith(input);
+        input.focus();
+        input.select();
+        const finish = () => {
+          img.name = input.value.trim() || img.name;
+          this.render();
+          this.bus.emit('library:changed');
+        };
+        input.addEventListener('blur', finish);
+        input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); if (ev.key === 'Escape') { input.value = img.name; input.blur(); } });
+      });
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        this.bus.emit('library:contextmenu', e, img);
+      });
+      const addBtn = el.querySelector('.lib-item-add');
+      if (addBtn) {
+        addBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.bus.emit('library:add-to-timeline', img);
+        });
+      }
+      this.container.appendChild(el);
+    });
+  }
+  _setupSortButtons() {
+    document.querySelectorAll('.lib-sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lib-sort-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.sortMode = btn.dataset.sort;
+        this.render();
+      });
+    });
+  }
+  _setupDragFromLibrary() {
+    this.container.addEventListener('dragstart', (e) => {
+      const item = e.target.closest('.lib-item');
+      if (!item) return;
+      e.dataTransfer.setData('text/plain', item.dataset.imageId);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+  }
+}
+class Timeline {
+  constructor(bus, selection, library) {
+    this.bus = bus;
+    this.selection = selection;
+    this.library = library;
+    this.canvas = document.getElementById('timeline-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.emptyEl = document.getElementById('timeline-empty');
+    this.scrollThumb = document.getElementById('timeline-scroll-thumb');
+    this.scrollbar = document.getElementById('timeline-scrollbar');
+    this.frames = [];
+    this.pixelsPerMs = 0.15;
+    this.scrollX = 0;
+    this.playheadTime = 0;
+    this.snapEnabled = false;
+    this.RULER_H = 22;
+    this.CLIP_H = 56;
+    this.CLIP_GAP = 2;
+    this.CLIP_Y = this.RULER_H + 6;
+    this.HANDLE_W = 6;
+    this.MIN_CLIP_W = 8;
+    this.MIN_DURATION = 10;
+    this.drag = null;
+    this.rubberBand = null;
+    this.hoverClip = null;
+    this.hoverEdge = null;
+    this._dirty = true;
+    this._setupCanvas();
+    this._setupEvents();
+    this._startRenderLoop();
+  }
+  setFrames(frames) {
+    this.frames = frames;
+    this._dirty = true;
+  }
+  _setupCanvas() {
+    const resize = () => {
+      const body = document.getElementById('timeline-body');
+      const rect = body.getBoundingClientRect();
+      this.canvas.width = rect.width * devicePixelRatio;
+      this.canvas.height = rect.height * devicePixelRatio;
+      this.canvas.style.width = rect.width + 'px';
+      this.canvas.style.height = rect.height + 'px';
+      this.ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      this.viewWidth = rect.width;
+      this.viewHeight = rect.height;
+      this._dirty = true;
+    };
+    resize();
+    window.addEventListener('resize', Utils.debounce(resize, 100));
+    new ResizeObserver(Utils.debounce(resize, 50)).observe(document.getElementById('timeline-body'));
+  }
+  _setupEvents() {
+    this.canvas.addEventListener('mousedown', (e) => this._onMouseDown(e));
+    this.canvas.addEventListener('mousemove', (e) => this._onMouseMove(e));
+    this.canvas.addEventListener('mouseup', (e) => this._onMouseUp(e));
+    this.canvas.addEventListener('mouseleave', () => { this.hoverClip = null; this.hoverEdge = null; this.canvas.style.cursor = 'default'; this._dirty = true; });
+    this.canvas.addEventListener('wheel', (e) => this._onWheel(e), { passive: false });
+    this.canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const rect = this.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const clip = this._getClipAt(mx, my);
+      if (clip) {
+        if (!this.selection.isSelected(clip.frame.id)) this.selection.select(clip.frame.id);
+        this.bus.emit('timeline:contextmenu', e, clip.frame);
+      }
+    });
+    this.canvas.addEventListener('dblclick', (e) => this._onDblClick(e));
+    this.canvas.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    this.canvas.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const imageId = e.dataTransfer.getData('text/plain');
+      if (imageId && this.library.getImage(imageId)) {
+        const pos = this._getDropIndex(e);
+        this.bus.emit('timeline:drop', imageId, pos);
+      }
+    });
+    this._setupScrollbar();
+  }
+  _setupScrollbar() {
+    let dragging = false, startX = 0, startScroll = 0;
+    this.scrollThumb.addEventListener('mousedown', (e) => {
+      dragging = true; startX = e.clientX; startScroll = this.scrollX;
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const totalW = this._totalWidth();
+      const ratio = totalW / this.scrollbar.offsetWidth;
+      this.scrollX = Utils.clamp(startScroll + (e.clientX - startX) * ratio, 0, Math.max(0, totalW - this.viewWidth));
+      this._dirty = true;
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    this.scrollbar.addEventListener('click', (e) => {
+      if (e.target === this.scrollThumb) return;
+      const rect = this.scrollbar.getBoundingClientRect();
+      const ratio = (e.clientX - rect.left) / rect.width;
+      const totalW = this._totalWidth();
+      this.scrollX = Utils.clamp(ratio * totalW - this.viewWidth / 2, 0, Math.max(0, totalW - this.viewWidth));
+      this._dirty = true;
+    });
+  }
+  _totalDuration() { return this.frames.reduce((s, f) => s + f.duration, 0); }
+  _totalWidth() { return this._totalDuration() * this.pixelsPerMs + 100; }
+  timeToX(t) { return t * this.pixelsPerMs - this.scrollX; }
+  xToTime(x) { return (x + this.scrollX) / this.pixelsPerMs; }
+  _getClipLayout() {
+    const layouts = [];
+    let t = 0;
+    for (let i = 0; i < this.frames.length; i++) {
+      const f = this.frames[i];
+      const x = this.timeToX(t);
+      const w = Math.max(this.MIN_CLIP_W, f.duration * this.pixelsPerMs);
+      layouts.push({ frame: f, index: i, x, w, startTime: t });
+      t += f.duration;
+    }
+    return layouts;
+  }
+  _getClipAt(mx, my) {
+    if (my < this.CLIP_Y || my > this.CLIP_Y + this.CLIP_H) return null;
+    const layouts = this._getClipLayout();
+    for (let i = layouts.length - 1; i >= 0; i--) {
+      const l = layouts[i];
+      if (mx >= l.x && mx <= l.x + l.w) return l;
+    }
+    return null;
+  }
+  _getClipEdge(mx, my) {
+    const clip = this._getClipAt(mx, my);
+    if (!clip) return null;
+    if (mx <= clip.x + this.HANDLE_W) return { clip, edge: 'left' };
+    if (mx >= clip.x + clip.w - this.HANDLE_W) return { clip, edge: 'right' };
+    return null;
+  }
+  _getDropIndex(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const time = this.xToTime(mx);
+    let t = 0;
+    for (let i = 0; i < this.frames.length; i++) {
+      const mid = t + this.frames[i].duration / 2;
+      if (time < mid) return i;
+      t += this.frames[i].duration;
+    }
+    return this.frames.length;
+  }
+  _onMouseDown(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (e.button === 2) {
+      const clip = this._getClipAt(mx, my);
+      if (clip && !this.selection.isSelected(clip.frame.id)) {
+        this.selection.select(clip.frame.id);
+      }
+      return;
+    }
+    if (e.button !== 0) return;
+    if (my < this.RULER_H) {
+      this.drag = { type: 'playhead', startX: mx };
+      this.playheadTime = Math.max(0, this.xToTime(mx));
+      this.bus.emit('playhead:changed', this.playheadTime);
+      this._dirty = true;
+      return;
+    }
+    const edge = this._getClipEdge(mx, my);
+    if (edge && !e.ctrlKey) {
+      this.drag = { type: 'resize', clip: edge.clip, edge: edge.edge, startX: mx, startDuration: edge.clip.frame.duration };
+      this.bus.emit('history:push');
+      return;
+    }
+    const clip = this._getClipAt(mx, my);
+    if (clip) {
+      if (e.ctrlKey) {
+        this.selection.toggle(clip.frame.id);
+      } else if (e.shiftKey && this.selection.count() > 0) {
+        const selIds = this.selection.getSelected();
+        const lastSel = this.frames.findIndex(f => f.id === selIds[selIds.length - 1]);
+        const cur = clip.index;
+        const start = Math.min(lastSel, cur), end = Math.max(lastSel, cur);
+        const range = this.frames.slice(start, end + 1).map(f => f.id);
+        this.selection.selectRange(range);
+      } else if (!this.selection.isSelected(clip.frame.id)) {
+        this.selection.select(clip.frame.id);
+      }
+      this.drag = { type: 'move', clip, startX: mx, startIndex: clip.index, moved: false };
+      return;
+    }
+    this.selection.clear();
+    this.rubberBand = { startX: mx, startY: my, x: mx, y: my };
+    this._dirty = true;
+  }
+  _onMouseMove(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (this.drag) {
+      if (this.drag.type === 'playhead') {
+        this.playheadTime = Math.max(0, this.xToTime(mx));
+        this.bus.emit('playhead:changed', this.playheadTime);
+        this._dirty = true;
+      } else if (this.drag.type === 'resize') {
+        const delta = mx - this.drag.startX;
+        let newDur;
+        if (this.drag.edge === 'right') {
+          newDur = Math.max(this.MIN_DURATION, this.drag.startDuration + delta / this.pixelsPerMs);
+        } else {
+          newDur = Math.max(this.MIN_DURATION, this.drag.startDuration - delta / this.pixelsPerMs);
+        }
+        this.drag.clip.frame.duration = Math.max(this.MIN_DURATION, Math.round(newDur / 10) * 10);
+        this.bus.emit('frames:changed');
+        this._dirty = true;
+      } else if (this.drag.type === 'move') {
+        if (Math.abs(mx - this.drag.startX) > 3) this.drag.moved = true;
+        if (this.drag.moved) {
+          const targetIdx = this._getDropIndex(e);
+          this.drag.targetIndex = targetIdx;
+          this._dirty = true;
+        }
+      }
+      return;
+    }
+    if (this.rubberBand) {
+      this.rubberBand.x = mx;
+      this.rubberBand.y = my;
+      const rx1 = Math.min(this.rubberBand.startX, mx);
+      const rx2 = Math.max(this.rubberBand.startX, mx);
+      const layouts = this._getClipLayout();
+      const ids = layouts.filter(l => l.x + l.w > rx1 && l.x < rx2).map(l => l.frame.id);
+      this.selection.selectAll(ids);
+      this._dirty = true;
+      return;
+    }
+    const edge = this._getClipEdge(mx, my);
+    const clip = this._getClipAt(mx, my);
+    const prevHover = this.hoverClip;
+    this.hoverClip = clip;
+    this.hoverEdge = edge;
+    if (my < this.RULER_H) {
+      this.canvas.style.cursor = 'pointer';
+    } else if (edge) {
+      this.canvas.style.cursor = 'ew-resize';
+    } else if (clip) {
+      this.canvas.style.cursor = 'grab';
+    } else {
+      this.canvas.style.cursor = 'default';
+    }
+    if (clip !== prevHover) this._dirty = true;
+  }
+  _onMouseUp(e) {
+    if (this.drag && this.drag.type === 'move' && this.drag.moved && this.drag.targetIndex !== undefined) {
+      const fromIdx = this.drag.startIndex;
+      let toIdx = this.drag.targetIndex;
+      if (fromIdx !== toIdx) {
+        this.bus.emit('history:push');
+        const [moved] = this.frames.splice(fromIdx, 1);
+        if (toIdx > fromIdx) toIdx--;
+        this.frames.splice(toIdx, 0, moved);
+        this.bus.emit('frames:changed');
+      }
+    }
+    if (this.drag && this.drag.type === 'move' && !this.drag.moved) {
+    }
+    this.drag = null;
+    this.rubberBand = null;
+    this._dirty = true;
+  }
+  _onWheel(e) {
+    e.preventDefault();
+    if (e.ctrlKey) {
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      const rect = this.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const timeAtMouse = this.xToTime(mx);
+      this.pixelsPerMs = Utils.clamp(this.pixelsPerMs * zoomFactor, 0.01, 5);
+      this.scrollX = timeAtMouse * this.pixelsPerMs - mx;
+      this.scrollX = Math.max(0, this.scrollX);
+      this.bus.emit('timeline:zoom', this.pixelsPerMs);
+    } else {
+      this.scrollX = Utils.clamp(this.scrollX + e.deltaY * 2, 0, Math.max(0, this._totalWidth() - this.viewWidth));
+    }
+    this._dirty = true;
+  }
+  _onDblClick(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const clip = this._getClipAt(mx, my);
+    if (clip) {
+      this.bus.emit('timeline:editduration', clip.frame);
+    }
+  }
+  setZoom(value) {
+    this.pixelsPerMs = Utils.clamp(value, 0.01, 5);
+    this._dirty = true;
+  }
+  setPlayhead(time) {
+    this.playheadTime = time;
+    this._dirty = true;
+  }
+  markDirty() { this._dirty = true; }
+  _startRenderLoop() {
+    const render = () => {
+      if (this._dirty) { this._render(); this._dirty = false; }
+      requestAnimationFrame(render);
+    };
+    requestAnimationFrame(render);
+  }
+  _render() {
+    const ctx = this.ctx;
+    const w = this.viewWidth;
+    const h = this.viewHeight;
+    ctx.clearRect(0, 0, w, h);
+    this.emptyEl.style.display = this.frames.length ? 'none' : '';
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(0, 0, w, h);
+    if (!this.frames.length) { this._updateScrollbar(); return; }
+    const layouts = this._getClipLayout();
+    this._drawGrid(ctx, w, h);
+    layouts.forEach(l => {
+      if (l.x + l.w < 0 || l.x > w) return;
+      const selected = this.selection.isSelected(l.frame.id);
+      const hovered = this.hoverClip && this.hoverClip.frame.id === l.frame.id;
+      ctx.fillStyle = selected ? '#4a7faa' : (hovered ? '#3d6a8a' : '#2f5577');
+      this._roundRect(ctx, l.x, this.CLIP_Y, l.w, this.CLIP_H, 4);
+      ctx.fill();
+      if (selected) {
+        ctx.strokeStyle = '#7ab8e8';
+        ctx.lineWidth = 1.5;
+        this._roundRect(ctx, l.x, this.CLIP_Y, l.w, this.CLIP_H, 4);
+        ctx.stroke();
+      }
+      const thumb = this.library.getThumbnail(l.frame.id ? l.frame.imageId : '');
+      if (thumb && thumb.complete && l.w > 20) {
+        const thumbW = Math.min(40, l.w - 6);
+        const thumbH = this.CLIP_H - 18;
+        try {
+          ctx.save();
+          ctx.beginPath();
+          this._roundRect(ctx, l.x + 3, this.CLIP_Y + 3, thumbW, thumbH, 2);
+          ctx.clip();
+          ctx.drawImage(thumb, l.x + 3, this.CLIP_Y + 3, thumbW, thumbH);
+          ctx.restore();
+        } catch(e) {  }
+      }
+      if (l.w > 50) {
+        ctx.fillStyle = '#e0e0e0';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textBaseline = 'bottom';
+        const nameX = l.x + (l.w > 65 ? 47 : 5);
+        const maxTextW = l.w - nameX + l.x - 4;
+        if (maxTextW > 10) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(nameX, this.CLIP_Y, maxTextW, this.CLIP_H);
+          ctx.clip();
+          ctx.fillText(l.frame.name || 'Frame', nameX, this.CLIP_Y + 15);
+          ctx.restore();
+        }
+      }
+      if (l.w > 35) {
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.font = '9px Inter, sans-serif';
+        ctx.textBaseline = 'bottom';
+        const durText = l.frame.duration + 'ms';
+        const tw = ctx.measureText(durText).width;
+        if (tw < l.w - 6) {
+          ctx.fillText(durText, l.x + l.w - tw - 4, this.CLIP_Y + this.CLIP_H - 4);
+        }
+      }
+      if (hovered || selected) {
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(l.x, this.CLIP_Y + 8, 3, this.CLIP_H - 16);
+        ctx.fillRect(l.x + l.w - 3, this.CLIP_Y + 8, 3, this.CLIP_H - 16);
+      }
+    });
+    if (this.drag && this.drag.type === 'move' && this.drag.moved && this.drag.targetIndex !== undefined) {
+      let insertTime = 0;
+      for (let i = 0; i < this.drag.targetIndex && i < this.frames.length; i++) {
+        insertTime += this.frames[i].duration;
+      }
+      const ix = this.timeToX(insertTime);
+      ctx.strokeStyle = '#f0c040';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(ix, this.CLIP_Y);
+      ctx.lineTo(ix, this.CLIP_Y + this.CLIP_H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (this.rubberBand) {
+      const rx = Math.min(this.rubberBand.startX, this.rubberBand.x);
+      const ry = Math.min(this.rubberBand.startY, this.rubberBand.y);
+      const rw = Math.abs(this.rubberBand.x - this.rubberBand.startX);
+      const rh = Math.abs(this.rubberBand.y - this.rubberBand.startY);
+      ctx.fillStyle = 'rgba(74, 144, 217, 0.1)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = 'rgba(74, 144, 217, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rx, ry, rw, rh);
+    }
+    this._drawRuler(ctx, w);
+    const phX = this.timeToX(this.playheadTime);
+    if (phX >= -5 && phX <= w + 5) {
+      ctx.strokeStyle = this.PLAYHEAD_COLOR || '#e74c3c';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(phX, 0);
+      ctx.lineTo(phX, h);
+      ctx.stroke();
+      ctx.fillStyle = '#e74c3c';
+      ctx.beginPath();
+      ctx.moveTo(phX - 5, 0);
+      ctx.lineTo(phX + 5, 0);
+      ctx.lineTo(phX, 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    this._updateScrollbar();
+  }
+  _drawRuler(ctx, w) {
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(0, 0, w, this.RULER_H);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, this.RULER_H);
+    ctx.lineTo(w, this.RULER_H);
+    ctx.stroke();
+    const interval = this._getRulerInterval();
+    const startTime = Math.floor(this.xToTime(0) / interval) * interval;
+    const endTime = this.xToTime(w);
+    ctx.fillStyle = '#888';
+    ctx.font = '9px Inter, sans-serif';
+    ctx.textBaseline = 'bottom';
+    for (let t = startTime; t <= endTime; t += interval) {
+      const x = this.timeToX(t);
+      if (x < -50 || x > w + 50) continue;
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, this.RULER_H - 8);
+      ctx.lineTo(x, this.RULER_H);
+      ctx.stroke();
+      ctx.fillText(Utils.formatTime(Math.max(0, t)), x + 3, this.RULER_H - 2);
+      const minor = interval / 5;
+      for (let mt = t + minor; mt < t + interval; mt += minor) {
+        const mx2 = this.timeToX(mt);
+        if (mx2 < 0 || mx2 > w) continue;
+        ctx.strokeStyle = '#2a2a2a';
+        ctx.beginPath();
+        ctx.moveTo(mx2, this.RULER_H - 4);
+        ctx.lineTo(mx2, this.RULER_H);
+        ctx.stroke();
+      }
+    }
+  }
+  _getRulerInterval() {
+    const pxPerSec = this.pixelsPerMs * 1000;
+    if (pxPerSec > 500) return 100;
+    if (pxPerSec > 200) return 250;
+    if (pxPerSec > 80) return 500;
+    if (pxPerSec > 30) return 1000;
+    if (pxPerSec > 10) return 2500;
+    if (pxPerSec > 3) return 5000;
+    return 10000;
+  }
+  _drawGrid(ctx, w, h) {
+    const interval = this._getRulerInterval();
+    const startTime = Math.floor(this.xToTime(0) / interval) * interval;
+    const endTime = this.xToTime(w);
+    ctx.strokeStyle = '#1e1e1e';
+    ctx.lineWidth = 1;
+    for (let t = startTime; t <= endTime; t += interval) {
+      const x = this.timeToX(t);
+      ctx.beginPath();
+      ctx.moveTo(x, this.RULER_H);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+  }
+  _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  _updateScrollbar() {
+    const totalW = this._totalWidth();
+    if (totalW <= this.viewWidth) {
+      this.scrollThumb.style.display = 'none';
+      return;
+    }
+    this.scrollThumb.style.display = '';
+    const ratio = this.viewWidth / totalW;
+    const thumbW = Math.max(30, this.scrollbar.offsetWidth * ratio);
+    const thumbX = (this.scrollX / totalW) * this.scrollbar.offsetWidth;
+    this.scrollThumb.style.width = thumbW + 'px';
+    this.scrollThumb.style.left = thumbX + 'px';
+  }
+  getFrameAtTime(time) {
+    let t = 0;
+    for (let i = 0; i < this.frames.length; i++) {
+      if (time < t + this.frames[i].duration) return i;
+      t += this.frames[i].duration;
+    }
+    return this.frames.length - 1;
+  }
+  getTimeForFrame(index) {
+    let t = 0;
+    for (let i = 0; i < index && i < this.frames.length; i++) t += this.frames[i].duration;
+    return t;
+  }
+  scrollToPlayhead() {
+    const phX = this.playheadTime * this.pixelsPerMs;
+    if (phX < this.scrollX || phX > this.scrollX + this.viewWidth) {
+      this.scrollX = Math.max(0, phX - this.viewWidth / 3);
+      this._dirty = true;
+    }
+  }
+}
+class PreviewRenderer {
+  constructor(bus, library, timeline) {
+    this.bus = bus;
+    this.library = library;
+    this.timeline = timeline;
+    this.canvas = document.getElementById('preview-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.infoEl = document.getElementById('preview-info');
+    this.frameInfoEl = document.getElementById('preview-frame-info');
+    this.timeEl = document.getElementById('pv-time');
+    this.frames = [];
+    this.currentIndex = 0;
+    this.playing = false;
+    this.looping = true;
+    this.speed = 1;
+    this.lastFrameTime = 0;
+    this.animId = null;
+    this.settings = {
+      width: 480, height: 320,
+      background: '#000000',
+      transparent: true,
+      scaleMode: 'contain',
+      renderQuality: 'bilinear'
+    };
+    this.viewScale = 'fit';
+    this.checkerPattern = this._createCheckerboard();
+    this._setupControls();
+  }
+  setFrames(frames) {
+    this.frames = frames;
+    if (this.currentIndex >= this.frames.length) this.currentIndex = Math.max(0, this.frames.length - 1);
+    this.renderFrame();
+  }
+  setSettings(s) {
+    Object.assign(this.settings, s);
+    this.canvas.width = this.settings.width;
+    this.canvas.height = this.settings.height;
+    this.checkerPattern = this._createCheckerboard();
+    this.renderFrame();
+  }
+  _createCheckerboard() {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const cx = c.getContext('2d');
+    cx.fillStyle = '#444'; cx.fillRect(0, 0, 16, 16);
+    cx.fillStyle = '#333'; cx.fillRect(0, 0, 8, 8); cx.fillRect(8, 8, 8, 8);
+    return this.ctx.createPattern(c, 'repeat');
+  }
+  renderFrame() {
+    const ctx = this.ctx;
+    const w = this.settings.width, h = this.settings.height;
+    if (this.settings.transparent) {
+      ctx.fillStyle = this.checkerPattern;
+    } else {
+      ctx.fillStyle = this.settings.background;
+    }
+    ctx.fillRect(0, 0, w, h);
+    if (!this.frames.length) {
+      this._updateInfo();
+      return;
+    }
+    const frame = this.frames[this.currentIndex];
+    if (!frame) { this._updateInfo(); return; }
+    const imgEl = this.library.getElement(frame.imageId);
+    if (!imgEl) { this._updateInfo(); return; }
+    const q = this.settings.renderQuality;
+    ctx.imageSmoothingEnabled = q !== 'nearest';
+    ctx.imageSmoothingQuality = q === 'bicubic' ? 'high' : (q === 'bilinear' ? 'medium' : 'low');
+    const { dx, dy, dw, dh } = this._calcDrawRect(imgEl.width, imgEl.height, w, h, this.settings.scaleMode);
+    ctx.save();
+    ctx.globalAlpha = frame.opacity != null ? frame.opacity : 1;
+    ctx.translate(w / 2 + (frame.offsetX || 0), h / 2 + (frame.offsetY || 0));
+    ctx.rotate((frame.rotation || 0) * Math.PI / 180);
+    const s = frame.scale != null ? frame.scale : 1;
+    ctx.scale(s, s);
+    ctx.translate(-w / 2, -h / 2);
+    ctx.drawImage(imgEl, dx, dy, dw, dh);
+    ctx.restore();
+    this._updateInfo();
+  }
+  _calcDrawRect(imgW, imgH, canW, canH, mode) {
+    let dx, dy, dw, dh;
+    switch (mode) {
+      case 'cover': {
+        const r = Math.max(canW / imgW, canH / imgH);
+        dw = imgW * r; dh = imgH * r;
+        dx = (canW - dw) / 2; dy = (canH - dh) / 2;
+        break;
+      }
+      case 'stretch':
+        dx = 0; dy = 0; dw = canW; dh = canH; break;
+      case 'center':
+        dw = imgW; dh = imgH;
+        dx = (canW - dw) / 2; dy = (canH - dh) / 2;
+        break;
+      default: {
+        const r = Math.min(canW / imgW, canH / imgH, 1);
+        dw = imgW * r; dh = imgH * r;
+        dx = (canW - dw) / 2; dy = (canH - dh) / 2;
+      }
+    }
+    return { dx, dy, dw, dh };
+  }
+  _updateInfo() {
+    if (!this.frames.length) {
+      this.infoEl.textContent = '';
+      this.frameInfoEl.textContent = '';
+      this.timeEl.textContent = '0:00.000';
+      return;
+    }
+    this.frameInfoEl.textContent = `Frame ${this.currentIndex + 1}/${this.frames.length}`;
+    const totalDur = this.frames.reduce((s, f) => s + f.duration, 0);
+    const curTime = this.timeline.getTimeForFrame(this.currentIndex);
+    this.timeEl.textContent = Utils.formatTime(curTime) + ' / ' + Utils.formatTime(totalDur);
+    this.infoEl.textContent = `${this.settings.width}×${this.settings.height}`;
+  }
+  play() {
+    if (!this.frames.length) return;
+    if (this.playing) return;
+    this.playing = true;
+    this.lastFrameTime = performance.now();
+    this.bus.emit('playback:play');
+    this._animate();
+  }
+  pause() {
+    this.playing = false;
+    if (this.animId) cancelAnimationFrame(this.animId);
+    this.animId = null;
+    this.bus.emit('playback:pause');
+  }
+  stop() {
+    this.pause();
+    this.currentIndex = 0;
+    this.renderFrame();
+    this.timeline.setPlayhead(0);
+    this.bus.emit('playback:stop');
+  }
+  togglePlay() { this.playing ? this.pause() : this.play(); }
+  goToFrame(idx) {
+    this.currentIndex = Utils.clamp(idx, 0, Math.max(0, this.frames.length - 1));
+    this.renderFrame();
+    this.timeline.setPlayhead(this.timeline.getTimeForFrame(this.currentIndex));
+  }
+  prevFrame() { this.goToFrame(this.currentIndex - 1); }
+  nextFrame() { this.goToFrame(this.currentIndex + 1); }
+  goToStart() { this.goToFrame(0); }
+  goToEnd() { this.goToFrame(this.frames.length - 1); }
+  _animate() {
+    if (!this.playing) return;
+    const now = performance.now();
+    const elapsed = now - this.lastFrameTime;
+    const frame = this.frames[this.currentIndex];
+    if (!frame) { this.stop(); return; }
+    const adjustedDur = frame.duration / this.speed;
+    if (elapsed >= adjustedDur) {
+      this.currentIndex++;
+      if (this.currentIndex >= this.frames.length) {
+        if (this.looping) { this.currentIndex = 0; }
+        else { this.currentIndex = this.frames.length - 1; this.stop(); return; }
+      }
+      this.lastFrameTime = now;
+      this.renderFrame();
+      this.timeline.setPlayhead(this.timeline.getTimeForFrame(this.currentIndex));
+      this.timeline.scrollToPlayhead();
+    }
+    this.animId = requestAnimationFrame(() => this._animate());
+  }
+  _setupControls() {
+    const btn = (id, icon) => { const b = document.getElementById(id); if (b) b.innerHTML = icon; return b; };
+    btn('pv-start', Icons.skipStart).addEventListener('click', () => this.goToStart());
+    btn('pv-prev', Icons.prevFrame).addEventListener('click', () => this.prevFrame());
+    this.playBtn = btn('pv-play', Icons.play);
+    this.playBtn.addEventListener('click', () => this.togglePlay());
+    btn('pv-stop', Icons.stop).addEventListener('click', () => this.stop());
+    btn('pv-next', Icons.nextFrame).addEventListener('click', () => this.nextFrame());
+    btn('pv-end', Icons.skipEnd).addEventListener('click', () => this.goToEnd());
+    const loopBtn = btn('pv-loop', Icons.loop);
+    loopBtn.addEventListener('click', () => { this.looping = !this.looping; loopBtn.classList.toggle('active', this.looping); });
+    document.getElementById('pv-speed').addEventListener('change', (e) => { this.speed = parseFloat(e.target.value); });
+    btn('pv-fit', Icons.zoomFit).addEventListener('click', () => { this.viewScale = 'fit'; this._updateCanvasStyle(); });
+    btn('pv-100', Icons.zoom100).addEventListener('click', () => { this.viewScale = '100'; this._updateCanvasStyle(); });
+    this.bus.on('playback:play', () => { this.playBtn.innerHTML = Icons.pause; });
+    this.bus.on('playback:pause', () => { this.playBtn.innerHTML = Icons.play; });
+    this.bus.on('playback:stop', () => { this.playBtn.innerHTML = Icons.play; });
+  }
+  _updateCanvasStyle() {
+    if (this.viewScale === '100') {
+      this.canvas.style.maxWidth = 'none';
+      this.canvas.style.maxHeight = 'none';
+    } else {
+      this.canvas.style.maxWidth = '100%';
+      this.canvas.style.maxHeight = '100%';
+    }
+  }
+}
+class PropertiesPanel {
+  constructor(bus, library) {
+    this.bus = bus;
+    this.library = library;
+    this.emptyEl = document.getElementById('properties-empty');
+    this.contentEl = document.getElementById('properties-content');
+    this.frames = [];
+    this.selectedIds = [];
+  }
+  setFrames(frames) { this.frames = frames; }
+  update(selectedIds) {
+    this.selectedIds = selectedIds;
+    if (!selectedIds.length) {
+      this.emptyEl.classList.remove('hidden');
+      this.contentEl.classList.add('hidden');
+      return;
+    }
+    this.emptyEl.classList.add('hidden');
+    this.contentEl.classList.remove('hidden');
+    const frames = this.frames.filter(f => selectedIds.includes(f.id));
+    if (!frames.length) return;
+    const single = frames.length === 1;
+    const frame = frames[0];
+    const img = this.library.getImage(frame.imageId);
+    let html = '';
+    if (single) {
+      html += `<div class="prop-section">
+        <div class="prop-section-title">Información</div>
+        <div class="prop-row"><span class="prop-label">Nombre</span><input class="prop-input" id="prop-name" value="${this._esc(frame.name)}" style="width:100px;text-align:left"></div>
+        ${img ? `<div class="prop-row"><span class="prop-label">Resolución</span><span class="prop-value">${img.width}×${img.height}</span></div>
+        <div class="prop-row"><span class="prop-label">Peso</span><span class="prop-value">${Utils.formatBytes(img.size)}</span></div>` : ''}
+        <div class="prop-row"><span class="prop-label">Posición</span><span class="prop-value">#${this.frames.indexOf(frame) + 1}</span></div>
+      </div>`;
+    } else {
+      html += `<div class="prop-section">
+        <div class="prop-section-title">${frames.length} frames seleccionados</div>
+      </div>`;
+    }
+    html += `<div class="prop-section">
+      <div class="prop-section-title">Duración</div>
+      <div class="prop-row"><span class="prop-label">ms</span><input class="prop-input prop-input-sm" id="prop-dur-ms" type="number" value="${single ? frame.duration : ''}" min="10" placeholder="${single ? '' : 'Varios'}"></div>
+      <div class="prop-row"><span class="prop-label">seg</span><span class="prop-value">${single ? (frame.duration / 1000).toFixed(3) + 's' : '—'}</span></div>
+      <div style="margin-top:6px">
+        <div class="prop-section-title" style="margin-bottom:4px">Escalar duración</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <button class="prop-btn" data-scale="0.5">50%</button>
+          <button class="prop-btn" data-scale="2">200%</button>
+          <button class="prop-btn" data-scale="0.25">25%</button>
+          <button class="prop-btn" data-scale="4">400%</button>
+        </div>
+      </div>
+    </div>`;
+    if (single) {
+      html += `<div class="prop-section">
+        <div class="prop-section-title">Transformar</div>
+        <div class="prop-row"><span class="prop-label">Escala</span><input class="prop-input prop-input-sm" id="prop-scale" type="number" value="${((frame.scale || 1) * 100).toFixed(0)}" min="1" max="1000" step="1">%</div>
+        <div class="prop-row"><span class="prop-label">Rotación</span><input class="prop-input prop-input-sm" id="prop-rotation" type="number" value="${frame.rotation || 0}" step="1">°</div>
+        <div class="prop-row"><span class="prop-label">Opacidad</span><input class="prop-input prop-input-sm" id="prop-opacity" type="number" value="${((frame.opacity != null ? frame.opacity : 1) * 100).toFixed(0)}" min="0" max="100">%</div>
+        <div class="prop-row"><span class="prop-label">Offset X</span><input class="prop-input prop-input-sm" id="prop-offsetx" type="number" value="${frame.offsetX || 0}">px</div>
+        <div class="prop-row"><span class="prop-label">Offset Y</span><input class="prop-input prop-input-sm" id="prop-offsety" type="number" value="${frame.offsetY || 0}">px</div>
+      </div>`;
+    }
+    html += `<div class="prop-section">
+      <div class="prop-section-title">Acciones</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <button class="prop-btn prop-btn-full" id="prop-duplicate">${Icons.duplicate} Duplicar</button>
+        <button class="prop-btn prop-btn-full prop-btn-danger" id="prop-delete">${Icons.trash} Eliminar</button>
+      </div>
+    </div>`;
+    html += `<div class="prop-section">
+      <div class="prop-section-title">Global</div>
+      <div class="prop-row"><span class="prop-label">Duración</span><input class="prop-input prop-input-sm" id="prop-all-dur" type="number" min="10" placeholder="ms"></div>
+      <button class="prop-btn prop-btn-full" id="prop-apply-all">Aplicar a todos</button>
+    </div>`;
+    this.contentEl.innerHTML = html;
+    this._bindEvents(frames);
+  }
+  _bindEvents(frames) {
+    const single = frames.length === 1;
+    const frame = frames[0];
+    const nameInput = document.getElementById('prop-name');
+    if (nameInput) {
+      nameInput.addEventListener('change', () => {
+        this.bus.emit('history:push');
+        frame.name = nameInput.value.trim() || frame.name;
+        this.bus.emit('frames:changed');
+      });
+    }
+    const durInput = document.getElementById('prop-dur-ms');
+    if (durInput) {
+      durInput.addEventListener('change', () => {
+        this.bus.emit('history:push');
+        const val = Math.max(10, parseInt(durInput.value) || 100);
+        frames.forEach(f => f.duration = val);
+        this.bus.emit('frames:changed');
+      });
+    }
+    document.querySelectorAll('[data-scale]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const scale = parseFloat(btn.dataset.scale);
+        this.bus.emit('history:push');
+        frames.forEach(f => f.duration = Math.max(10, Math.round(f.duration * scale)));
+        this.bus.emit('frames:changed');
+      });
+    });
+    if (single) {
+      const bindProp = (id, prop, parse, transform) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+          this.bus.emit('history:push');
+          frame[prop] = transform ? transform(parse(el.value)) : parse(el.value);
+          this.bus.emit('frames:changed');
+        });
+      };
+      bindProp('prop-scale', 'scale', parseFloat, v => v / 100);
+      bindProp('prop-rotation', 'rotation', parseFloat);
+      bindProp('prop-opacity', 'opacity', parseFloat, v => Utils.clamp(v / 100, 0, 1));
+      bindProp('prop-offsetx', 'offsetX', parseFloat);
+      bindProp('prop-offsety', 'offsetY', parseFloat);
+    }
+    const dupBtn = document.getElementById('prop-duplicate');
+    if (dupBtn) dupBtn.addEventListener('click', () => this.bus.emit('action:duplicate'));
+    const delBtn = document.getElementById('prop-delete');
+    if (delBtn) delBtn.addEventListener('click', () => this.bus.emit('action:delete'));
+    const applyAllBtn = document.getElementById('prop-apply-all');
+    if (applyAllBtn) {
+      applyAllBtn.addEventListener('click', () => {
+        const val = parseInt(document.getElementById('prop-all-dur').value);
+        if (!val || val < 10) return;
+        this.bus.emit('history:push');
+        this.frames.forEach(f => f.duration = val);
+        this.bus.emit('frames:changed');
+      });
+    }
+  }
+  _esc(s) { return (s || '').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+}
+class GIFExporter {
+  constructor(bus, library, toast) {
+    this.bus = bus;
+    this.library = library;
+    this.toast = toast;
+    this.workerUrl = null;
+    this.currentGif = null;
+    this.cancelled = false;
+  }
+  async loadWorker() {
+    if (this.workerUrl) return;
+    try {
+      const resp = await fetch('https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js');
+      const blob = await resp.blob();
+      this.workerUrl = URL.createObjectURL(blob);
+    } catch(e) {
+      this.toast.error('Error cargando worker de GIF: ' + e.message);
+      throw e;
+    }
+  }
+  async exportGif(frames, settings, onProgress) {
+    await this.loadWorker();
+    this.cancelled = false;
+    const { width, height, quality, fps, colors, loop, dithering, transparent, background, scaleMode, renderQuality } = settings;
+    const gif = new GIF({
+      workers: Math.min(navigator.hardwareConcurrency || 2, 4),
+      quality: quality || 1,
+      width, height,
+      workerScript: this.workerUrl,
+      repeat: loop ? 0 : -1,
+      transparent: transparent ? 0x00FF00 : null,
+      dither: dithering === 'none' ? false : dithering
+    });
+    this.currentGif = gif;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = width;
+    offscreen.height = height;
+    const ctx = offscreen.getContext('2d');
+    const q = renderQuality || 'bilinear';
+    ctx.imageSmoothingEnabled = q !== 'nearest';
+    ctx.imageSmoothingQuality = q === 'bicubic' ? 'high' : 'medium';
+    for (let i = 0; i < frames.length; i++) {
+      if (this.cancelled) { gif.abort(); return null; }
+      const frame = frames[i];
+      const imgEl = this.library.getElement(frame.imageId);
+      if (!imgEl) continue;
+      ctx.clearRect(0, 0, width, height);
+      if (!transparent) {
+        ctx.fillStyle = background || '#000000';
+        ctx.fillRect(0, 0, width, height);
+      }
+      const { dx, dy, dw, dh } = this._calcDraw(imgEl.width, imgEl.height, width, height, scaleMode);
+      ctx.save();
+      ctx.globalAlpha = frame.opacity != null ? frame.opacity : 1;
+      ctx.translate(width / 2 + (frame.offsetX || 0), height / 2 + (frame.offsetY || 0));
+      ctx.rotate((frame.rotation || 0) * Math.PI / 180);
+      const s = frame.scale != null ? frame.scale : 1;
+      ctx.scale(s, s);
+      ctx.translate(-width / 2, -height / 2);
+      ctx.drawImage(imgEl, dx, dy, dw, dh);
+      ctx.restore();
+      if (transparent) {
+        const imgData = ctx.getImageData(0, 0, width, height);
+        const data = imgData.data;
+        for (let j = 0; j < data.length; j += 4) {
+          if (data[j + 3] < 128) {
+            data[j] = 0;
+            data[j + 1] = 255;
+            data[j + 2] = 0;
+            data[j + 3] = 255;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+      gif.addFrame(ctx, { delay: frame.duration, copy: true, dispose: transparent ? 2 : -1 });
+      onProgress((i + 1) / frames.length * 0.5);
+    }
+    return new Promise((resolve, reject) => {
+      gif.on('progress', (p) => onProgress(0.5 + p * 0.5));
+      gif.on('finished', (blob) => {
+        this.currentGif = null;
+        resolve(blob);
+      });
+      gif.on('error', (err) => {
+        this.currentGif = null;
+        reject(err);
+      });
+      gif.render();
+    });
+  }
+  cancel() {
+    this.cancelled = true;
+    if (this.currentGif) {
+      try { this.currentGif.abort(); } catch(e) {}
+      this.currentGif = null;
+    }
+  }
+  _calcDraw(imgW, imgH, canW, canH, mode) {
+    let dx, dy, dw, dh;
+    switch (mode) {
+      case 'cover': {
+        const r = Math.max(canW / imgW, canH / imgH);
+        dw = imgW * r; dh = imgH * r;
+        dx = (canW - dw) / 2; dy = (canH - dh) / 2; break;
+      }
+      case 'stretch': dx = 0; dy = 0; dw = canW; dh = canH; break;
+      case 'center': dw = imgW; dh = imgH; dx = (canW - dw) / 2; dy = (canH - dh) / 2; break;
+      default: {
+        const r = Math.min(canW / imgW, canH / imgH, 1);
+        dw = imgW * r; dh = imgH * r;
+        dx = (canW - dw) / 2; dy = (canH - dh) / 2;
+      }
+    }
+    return { dx, dy, dw, dh };
+  }
+}
+class App {
+  constructor() {
+    this.bus = new EventBus();
+    this.toast = new ToastManager();
+    this.history = new HistoryManager(this.bus);
+    this.storage = new StorageManager();
+    this.selection = new SelectionManager(this.bus);
+    this.contextMenu = new ContextMenuManager(this.bus);
+    this.library = new ImageLibrary(this.bus, this.toast);
+    this.timeline = new Timeline(this.bus, this.selection, this.library);
+    this.preview = new PreviewRenderer(this.bus, this.library, this.timeline);
+    this.properties = new PropertiesPanel(this.bus, this.library);
+    this.exporter = new GIFExporter(this.bus, this.library, this.toast);
+    this.frames = [];
+    this.clipboard = [];
+    this.settings = {
+      filename: 'animacion', width: 480, height: 320, fps: 10, quality: 1, colors: 256,
+      loop: true, dithering: 'none', transparent: true,
+      background: '#000000', scaleMode: 'contain', renderQuality: 'bilinear'
+    };
+    this._setupToolbar();
+    this._setupEvents();
+    this._setupKeyboard();
+    this._setupGlobalDrop();
+    this._setupHDivider();
+    this._loadProject();
+    this.preview.setSettings(this.settings);
+  }
+  _setupToolbar() {
+    const btn = (id, icon) => { const b = document.getElementById(id); if (b) b.innerHTML = icon; return b; };
+    btn('btn-new', Icons.newFile).addEventListener('click', () => this._newProject());
+    btn('btn-open', Icons.folder).addEventListener('click', () => this._openFiles(false));
+    btn('btn-add', Icons.addImage).addEventListener('click', () => this._openFiles(true));
+    btn('btn-undo', Icons.undo).addEventListener('click', () => this._undo());
+    btn('btn-redo', Icons.redo).addEventListener('click', () => this._redo());
+    btn('btn-export', Icons.download).addEventListener('click', () => this._showExportModal());
+    document.getElementById('tb-fps').addEventListener('change', (e) => {
+      this.settings.fps = Utils.clamp(parseInt(e.target.value) || 10, 1, 60);
+      e.target.value = this.settings.fps;
+      this._saveProject();
+    });
+    document.getElementById('tb-width').addEventListener('change', (e) => {
+      this.settings.width = Utils.clamp(parseInt(e.target.value) || 480, 1, 4096);
+      e.target.value = this.settings.width;
+      this.preview.setSettings(this.settings);
+      this._saveProject();
+    });
+    document.getElementById('tb-height').addEventListener('change', (e) => {
+      this.settings.height = Utils.clamp(parseInt(e.target.value) || 320, 1, 4096);
+      e.target.value = this.settings.height;
+      this.preview.setSettings(this.settings);
+      this._saveProject();
+    });
+    document.getElementById('tb-quality').addEventListener('change', (e) => {
+      this.settings.quality = parseInt(e.target.value) || 1;
+      this._saveProject();
+    });
+    document.getElementById('tb-loop').addEventListener('change', (e) => {
+      this.settings.loop = e.target.checked;
+    });
+    document.getElementById('tb-zoom').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value);
+      this.timeline.setZoom(v / 1000 * 0.5);
+    });
+  }
+  _setupEvents() {
+    this.bus.on('frames:changed', () => {
+      this.timeline.setFrames(this.frames);
+      this.preview.setFrames(this.frames);
+      this.properties.setFrames(this.frames);
+      this.library.updateUseCounts(this.frames);
+      this.properties.update(this.selection.getSelected());
+      document.getElementById('tl-frame-count').textContent = this.frames.length + (this.frames.length === 1 ? ' fotograma' : ' fotogramas');
+      this._saveProject();
+    });
+    this.bus.on('selection:changed', (ids) => {
+      this.properties.update(ids);
+      this.timeline.markDirty();
+      if (ids.length === 1) {
+        const idx = this.frames.findIndex(f => f.id === ids[0]);
+        if (idx >= 0 && !this.preview.playing) this.preview.goToFrame(idx);
+      }
+    });
+    this.bus.on('playhead:changed', (time) => {
+      if (!this.preview.playing) {
+        const idx = this.timeline.getFrameAtTime(time);
+        if (idx >= 0 && idx < this.frames.length) {
+          this.preview.currentIndex = idx;
+          this.preview.renderFrame();
+        }
+      }
+    });
+    this.bus.on('history:push', () => {
+      this.history.push({ frames: this.frames });
+    });
+    this.bus.on('timeline:drop', (imageId, pos) => {
+      this.history.push({ frames: this.frames });
+      const img = this.library.getImage(imageId);
+      if (!img) return;
+      const frame = this._createFrame(imageId, img.name);
+      this.frames.splice(pos, 0, frame);
+      this.bus.emit('frames:changed');
+      this.selection.select(frame.id);
+    });
+    this.bus.on('timeline:editduration', (frame) => {
+      this._showDurationPrompt(frame);
+    });
+    this.bus.on('timeline:contextmenu', (e, frame) => {
+      this._showTimelineContextMenu(e, frame);
+    });
+    this.bus.on('library:contextmenu', (e, img) => {
+      this._showLibraryContextMenu(e, img);
+    });
+    this.bus.on('library:add-to-timeline', (img) => {
+      this.history.push({ frames: this.frames });
+      const frame = this._createFrame(img.id, img.name);
+      this.frames.push(frame);
+      this.bus.emit('frames:changed');
+      this.selection.select(frame.id);
+    });
+    this.bus.on('action:duplicate', () => this._duplicateSelected());
+    this.bus.on('action:delete', () => this._deleteSelected());
+    this.bus.on('timeline:zoom', (v) => {
+      const slider = document.getElementById('tb-zoom');
+      slider.value = Math.round(v / 0.5 * 1000);
+    });
+  }
+  _setupKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.key === ' ') { e.preventDefault(); this.preview.togglePlay(); }
+      else if (e.key === 'Delete') { this._deleteSelected(); }
+      else if (e.key === 'Home') { e.preventDefault(); this.preview.goToStart(); }
+      else if (e.key === 'End') { e.preventDefault(); this.preview.goToEnd(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.preview.prevFrame(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); this.preview.nextFrame(); }
+      else if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this._undo(); }
+      else if (e.ctrlKey && e.key === 'y') { e.preventDefault(); this._redo(); }
+      else if (e.ctrlKey && e.key === 'c') { e.preventDefault(); this._copy(); }
+      else if (e.ctrlKey && e.key === 'v') { e.preventDefault(); this._paste(); }
+      else if (e.ctrlKey && e.key === 'x') { e.preventDefault(); this._cut(); }
+      else if (e.ctrlKey && e.key === 'a') { e.preventDefault(); this.selection.selectAll(this.frames.map(f => f.id)); }
+    });
+  }
+  _setupGlobalDrop() {
+    const overlay = document.getElementById('drop-overlay');
+    let counter = 0;
+    document.addEventListener('dragenter', (e) => {
+      if (e.dataTransfer.types.includes('Files')) {
+        counter++;
+        overlay.classList.add('visible');
+      }
+    });
+    document.addEventListener('dragleave', (e) => {
+      counter--;
+      if (counter <= 0) { counter = 0; overlay.classList.remove('visible'); }
+    });
+    document.addEventListener('dragover', (e) => {
+      if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+    });
+    document.addEventListener('drop', (e) => {
+      counter = 0;
+      overlay.classList.remove('visible');
+      if (e.dataTransfer.files.length) {
+        e.preventDefault();
+        this._handleFiles(e.dataTransfer.files);
+      }
+    });
+  }
+  _setupHDivider() {
+    const divider = document.getElementById('h-divider');
+    const appEl = document.getElementById('app');
+    const tlPanel = document.getElementById('timeline-panel');
+    let dragging = false, startY = 0, startTlH = 0;
+    divider.addEventListener('mousedown', (e) => {
+      dragging = true;
+      startY = e.clientY;
+      startTlH = tlPanel.offsetHeight;
+      divider.classList.add('active');
+      document.body.style.cursor = 'row-resize';
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const delta = startY - e.clientY;
+      const newH = Utils.clamp(startTlH + delta, 100, window.innerHeight - 200);
+      appEl.style.gridTemplateRows = `var(--toolbar-h) 1fr 4px ${newH}px`;
+    });
+    window.addEventListener('mouseup', () => {
+      if (dragging) { dragging = false; divider.classList.remove('active'); document.body.style.cursor = ''; }
+    });
+  }
+  _openFiles(addMode) {
+    const input = document.getElementById('file-input');
+    input.onchange = async () => {
+      if (input.files.length) {
+        const fileArray = Array.from(input.files);
+        if (!addMode && this.frames.length) {
+          if (!confirm('¿Crear nuevo proyecto? Se perderán los cambios actuales.')) { input.value = ''; return; }
+          this.frames = [];
+          this.history.clear();
+        }
+        input.value = '';
+        await this._handleFiles(fileArray);
+      } else {
+        input.value = '';
+      }
+    };
+    input.click();
+  }
+  async _handleFiles(files) {
+    const count = await this.library.addFiles(files);
+    if (count > 0 && this.frames.length === 0) {
+      const firstImg = [...this.library.images.values()][0];
+      if (firstImg) {
+        this.settings.width = firstImg.width;
+        this.settings.height = firstImg.height;
+        document.getElementById('tb-width').value = firstImg.width;
+        document.getElementById('tb-height').value = firstImg.height;
+        this.preview.setSettings(this.settings);
+      }
+    }
+  }
+  _createFrame(imageId, name) {
+    return {
+      id: Utils.id(),
+      imageId,
+      duration: Math.round(1000 / this.settings.fps),
+      name: name || 'Frame',
+      scale: 1, rotation: 0, opacity: 1,
+      offsetX: 0, offsetY: 0
+    };
+  }
+  _newProject() {
+    if (this.frames.length && !confirm('¿Crear nuevo proyecto? Se perderán los datos actuales.')) return;
+    this.frames = [];
+    this.history.clear();
+    this.selection.clear();
+    this.storage.clear();
+    this.settings = { filename: 'animacion', width: 480, height: 320, fps: 10, quality: 1, colors: 256, loop: true, dithering: 'none', transparent: true, background: '#000000', scaleMode: 'contain', renderQuality: 'bilinear' };
+    document.getElementById('tb-width').value = 480;
+    document.getElementById('tb-height').value = 320;
+    document.getElementById('tb-fps').value = 10;
+    const qEl = document.getElementById('tb-quality');
+    if (qEl) qEl.value = '1';
+    this.preview.setSettings(this.settings);
+    this.bus.emit('frames:changed');
+    this.toast.info('Nuevo proyecto creado');
+  }
+  _deleteSelected() {
+    const ids = this.selection.getSelected();
+    if (!ids.length) return;
+    this.history.push({ frames: this.frames });
+    this.frames = this.frames.filter(f => !ids.includes(f.id));
+    this.selection.clear();
+    this.bus.emit('frames:changed');
+    this.toast.info(`${ids.length} frame${ids.length > 1 ? 's' : ''} eliminado${ids.length > 1 ? 's' : ''}`);
+  }
+  _duplicateSelected() {
+    const ids = this.selection.getSelected();
+    if (!ids.length) return;
+    this.history.push({ frames: this.frames });
+    const newIds = [];
+    ids.forEach(id => {
+      const idx = this.frames.findIndex(f => f.id === id);
+      if (idx < 0) return;
+      const clone = Utils.deepClone(this.frames[idx]);
+      clone.id = Utils.id();
+      clone.name = clone.name + ' (copia)';
+      this.frames.splice(idx + 1, 0, clone);
+      newIds.push(clone.id);
+    });
+    this.bus.emit('frames:changed');
+    this.selection.selectAll(newIds);
+    this.toast.info('Frame(s) duplicado(s)');
+  }
+  _copy() {
+    const ids = this.selection.getSelected();
+    this.clipboard = ids.map(id => {
+      const f = this.frames.find(fr => fr.id === id);
+      return f ? Utils.deepClone(f) : null;
+    }).filter(Boolean);
+    if (this.clipboard.length) this.toast.info('Copiado al portapapeles');
+  }
+  _cut() {
+    this._copy();
+    this._deleteSelected();
+  }
+  _paste() {
+    if (!this.clipboard.length) return;
+    this.history.push({ frames: this.frames });
+    const ids = this.selection.getSelected();
+    let insertIdx = this.frames.length;
+    if (ids.length) {
+      const lastIdx = Math.max(...ids.map(id => this.frames.findIndex(f => f.id === id)));
+      insertIdx = lastIdx + 1;
+    }
+    const newIds = [];
+    this.clipboard.forEach((f, i) => {
+      const clone = Utils.deepClone(f);
+      clone.id = Utils.id();
+      this.frames.splice(insertIdx + i, 0, clone);
+      newIds.push(clone.id);
+    });
+    this.bus.emit('frames:changed');
+    this.selection.selectAll(newIds);
+    this.toast.info('Pegado');
+  }
+  _undo() {
+    const state = this.history.undo({ frames: this.frames });
+    if (state) {
+      this.frames = state.frames;
+      this.selection.clear();
+      this.bus.emit('frames:changed');
+      this.toast.info('Deshacer');
+    }
+  }
+  _redo() {
+    const state = this.history.redo({ frames: this.frames });
+    if (state) {
+      this.frames = state.frames;
+      this.selection.clear();
+      this.bus.emit('frames:changed');
+      this.toast.info('Rehacer');
+    }
+  }
+  _showTimelineContextMenu(e, frame) {
+    this.contextMenu.show(e.clientX, e.clientY, [
+      { label: 'Duplicar', icon: Icons.duplicate, shortcut: '', action: () => this._duplicateSelected() },
+      { label: 'Copiar', icon: Icons.copy, shortcut: 'Ctrl+C', action: () => this._copy() },
+      { label: 'Pegar', icon: Icons.paste, shortcut: 'Ctrl+V', action: () => this._paste() },
+      { label: 'Cortar', icon: Icons.cut, shortcut: 'Ctrl+X', action: () => this._cut() },
+      { separator: true },
+      { label: 'Cambiar duración...', icon: Icons.clock, action: () => this._showDurationPrompt(frame) },
+      { label: 'Renombrar', icon: Icons.edit, action: () => this._renameFrame(frame) },
+      { separator: true },
+      { label: 'Mover al inicio', icon: Icons.moveStart, action: () => this._moveToStart(frame) },
+      { label: 'Mover al final', icon: Icons.moveEnd, action: () => this._moveToEnd(frame) },
+      { separator: true },
+      { label: 'Eliminar', icon: Icons.trash, shortcut: 'Supr', danger: true, action: () => this._deleteSelected() },
+    ]);
+  }
+  _showLibraryContextMenu(e, img) {
+    this.contextMenu.show(e.clientX, e.clientY, [
+      { label: 'Agregar a timeline', icon: Icons.addImage, action: () => {
+        this.history.push({ frames: this.frames });
+        this.frames.push(this._createFrame(img.id, img.name));
+        this.bus.emit('frames:changed');
+      }},
+      { label: 'Renombrar', icon: Icons.edit, action: () => {
+        const name = prompt('Nuevo nombre:', img.name);
+        if (name !== null && name.trim()) { img.name = name.trim(); this.library.render(); }
+      }},
+      { separator: true },
+      { label: 'Eliminar de biblioteca', icon: Icons.trash, danger: true, action: () => {
+        const usedInFrames = this.frames.some(f => f.imageId === img.id);
+        if (usedInFrames) {
+          if (!confirm('Esta imagen está en uso en la timeline. ¿Eliminar de la biblioteca y la timeline?')) return;
+          this.history.push({ frames: this.frames });
+          this.frames = this.frames.filter(f => f.imageId !== img.id);
+          this.bus.emit('frames:changed');
+        }
+        this.library.removeImage(img.id);
+      }}
+    ]);
+  }
+  _showDurationPrompt(frame) {
+    const val = prompt('Nueva duración en ms:', frame.duration);
+    if (val === null) return;
+    const dur = Math.max(10, parseInt(val) || 100);
+    this.history.push({ frames: this.frames });
+    const ids = this.selection.getSelected();
+    if (ids.length > 1 && ids.includes(frame.id)) {
+      this.frames.forEach(f => { if (ids.includes(f.id)) f.duration = dur; });
+    } else {
+      frame.duration = dur;
+    }
+    this.bus.emit('frames:changed');
+  }
+  _renameFrame(frame) {
+    const name = prompt('Nuevo nombre:', frame.name);
+    if (name !== null && name.trim()) {
+      frame.name = name.trim();
+      this.bus.emit('frames:changed');
+    }
+  }
+  _moveToStart(frame) {
+    const idx = this.frames.findIndex(f => f.id === frame.id);
+    if (idx <= 0) return;
+    this.history.push({ frames: this.frames });
+    this.frames.splice(idx, 1);
+    this.frames.unshift(frame);
+    this.bus.emit('frames:changed');
+  }
+  _moveToEnd(frame) {
+    const idx = this.frames.findIndex(f => f.id === frame.id);
+    if (idx < 0 || idx === this.frames.length - 1) return;
+    this.history.push({ frames: this.frames });
+    this.frames.splice(idx, 1);
+    this.frames.push(frame);
+    this.bus.emit('frames:changed');
+  }
+  _esc(s) { return (s || '').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+  _showExportModal() {
+    if (!this.frames.length) { this.toast.warning('No hay frames para exportar'); return; }
+    const help = (text, down = false) => `<span class="help-icon${down ? ' help-down' : ''}" data-tooltip="${text}">?</span>`;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <span class="modal-title">Exportar GIF</span>
+          <button class="modal-close" id="export-close">${Icons.close}</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-row"><span class="modal-label">Nombre ${help('Nombre con el que se descargará el archivo GIF (por defecto: animacion.gif).')}</span><input class="modal-input" id="exp-name" type="text" value="${this._esc(this.settings.filename || 'animacion')}" style="width:140px;text-align:left;" placeholder="animacion"></div>
+          <div class="modal-row"><span class="modal-label">Ancho ${help('Ancho final del GIF en píxeles.', true)}</span><input class="modal-input" id="exp-w" type="number" value="${this.settings.width}"></div>
+          <div class="modal-row"><span class="modal-label">Alto ${help('Alto final del GIF en píxeles.', true)}</span><input class="modal-input" id="exp-h" type="number" value="${this.settings.height}"></div>
+          <div class="modal-row"><span class="modal-label">Calidad (Muestreo) ${help('Nivel de precisión al cuantificar la paleta (NeuQuant). 1 = Máxima calidad y colores exactos (más lento). 30 = Menor fidelidad (más rápido). Recomendado: 1 a 10.', true)}</span><input class="modal-input" id="exp-q" type="number" value="${this.settings.quality}" min="1" max="30"></div>
+          <div class="modal-row"><span class="modal-label">Colores ${help('Número máximo de colores en la paleta del GIF (2 a 256). Más colores dan mayor fidelidad visual pero mayor peso del archivo.', true)}</span>
+            <select class="modal-select" id="exp-colors">
+              ${[2,4,8,16,32,64,128,256].map(n => `<option value="${n}" ${n === this.settings.colors ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+          </div>
+          <div class="modal-row"><span class="modal-label">Dithering ${help('Algoritmo de difusión de error para degradados. Ninguno (predeterminado) mantiene los colores limpios y puros sin granulado.', true)}</span>
+            <select class="modal-select" id="exp-dither">
+              <option value="FloydSteinberg" ${this.settings.dithering === 'FloydSteinberg' ? 'selected' : ''}>Floyd-Steinberg</option>
+              <option value="FalseFloydSteinberg" ${this.settings.dithering === 'FalseFloydSteinberg' ? 'selected' : ''}>False Floyd-Steinberg</option>
+              <option value="Stucki" ${this.settings.dithering === 'Stucki' ? 'selected' : ''}>Stucki</option>
+              <option value="Atkinson" ${this.settings.dithering === 'Atkinson' ? 'selected' : ''}>Atkinson</option>
+              <option value="none" ${this.settings.dithering === 'none' ? 'selected' : ''}>Ninguno</option>
+            </select>
+          </div>
+          <div class="modal-row"><span class="modal-label">Escalado ${help('Ajuste de imágenes al lienzo. Contain: conserva proporción con bordes. Cover: llena todo recortando. Stretch: estira sin proporción. Center: tamaño original.', true)}</span>
+            <select class="modal-select" id="exp-scale">
+              <option value="contain" ${this.settings.scaleMode === 'contain' ? 'selected' : ''}>Contain</option>
+              <option value="cover" ${this.settings.scaleMode === 'cover' ? 'selected' : ''}>Cover</option>
+              <option value="stretch" ${this.settings.scaleMode === 'stretch' ? 'selected' : ''}>Stretch</option>
+              <option value="center" ${this.settings.scaleMode === 'center' ? 'selected' : ''}>Center</option>
+            </select>
+          </div>
+          <div class="modal-row"><span class="modal-label">Render ${help('Suavizado al escalar fotogramas. Bilinear/Bicubic suavizan bordes. Nearest (Punto más cercano) mantiene los píxeles nítidos sin borrosidad, ideal para Pixel Art.')}</span>
+            <select class="modal-select" id="exp-render">
+              <option value="nearest">Nearest</option>
+              <option value="bilinear" selected>Bilinear</option>
+              <option value="bicubic">Bicubic</option>
+            </select>
+          </div>
+          <div class="modal-row"><span class="modal-label">Fondo ${help('Color para rellenar áreas vacías del lienzo o detrás de imágenes con transparencia (cuando la opción de Transparencia está desactivada).')}</span><input type="color" class="color-input" id="exp-bg" value="${this.settings.background}"></div>
+          <div class="modal-row"><label class="modal-checkbox"><input type="checkbox" id="exp-loop" ${this.settings.loop ? 'checked' : ''}> Loop infinito ${help('Si está activado, la animación se repetirá continuamente sin fin. Si se desactiva, el GIF se reproducirá una sola vez y se detendrá en el último fotograma.')}</label></div>
+          <div class="modal-row"><label class="modal-checkbox"><input type="checkbox" id="exp-transparent" checked> Transparencia ${help('Mantiene transparentes las áreas vacías o el Canal Alfa (PNG/WEBP) de tus imágenes, en lugar de cubrirlas con el color de fondo.')}</label></div>
+          <div id="exp-progress-area" class="hidden">
+            <div class="progress-bar"><div class="progress-fill" id="exp-progress-fill"></div></div>
+            <div class="progress-text" id="exp-progress-text">Preparando...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="exp-cancel">Cancelar</button>
+          <button class="btn btn-primary" id="exp-start">Exportar</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const close = () => { this.exporter.cancel(); overlay.remove(); };
+    overlay.querySelector('#export-close').addEventListener('click', close);
+    overlay.querySelector('#exp-cancel').addEventListener('click', close);
+    overlay.querySelector('#exp-start').addEventListener('click', async () => {
+      const rawName = (overlay.querySelector('#exp-name').value || 'animacion').trim();
+      const cleanName = rawName.replace(/\.gif$/i, '');
+      const filename = (cleanName || 'animacion') + '.gif';
+      this.settings.filename = cleanName || 'animacion';
+      this._saveProject();
+      const expSettings = {
+        width: parseInt(overlay.querySelector('#exp-w').value) || this.settings.width,
+        height: parseInt(overlay.querySelector('#exp-h').value) || this.settings.height,
+        quality: parseInt(overlay.querySelector('#exp-q').value) || 1,
+        colors: parseInt(overlay.querySelector('#exp-colors').value) || 256,
+        loop: overlay.querySelector('#exp-loop').checked,
+        dithering: overlay.querySelector('#exp-dither').value,
+        transparent: overlay.querySelector('#exp-transparent').checked,
+        background: overlay.querySelector('#exp-bg').value,
+        scaleMode: overlay.querySelector('#exp-scale').value,
+        renderQuality: overlay.querySelector('#exp-render').value
+      };
+      const progressArea = overlay.querySelector('#exp-progress-area');
+      const progressFill = overlay.querySelector('#exp-progress-fill');
+      const progressText = overlay.querySelector('#exp-progress-text');
+      const startBtn = overlay.querySelector('#exp-start');
+      progressArea.classList.remove('hidden');
+      startBtn.disabled = true;
+      startBtn.textContent = 'Exportando...';
+      try {
+        const blob = await this.exporter.exportGif(this.frames, expSettings, (p) => {
+          progressFill.style.width = (p * 100).toFixed(1) + '%';
+          progressText.textContent = `${(p * 100).toFixed(0)}% completado`;
+        });
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.toast.success(`GIF exportado (${Utils.formatBytes(blob.size)})`);
+          close();
+        }
+      } catch(err) {
+        this.toast.error('Error al exportar: ' + err.message);
+        startBtn.disabled = false;
+        startBtn.textContent = 'Reintentar';
+        progressArea.classList.add('hidden');
+      }
+    });
+  }
+  _saveProject() {
+    this.storage.save({
+      frames: this.frames,
+      settings: this.settings,
+      images: this.library.images,
+      tlState: { zoom: this.timeline.pixelsPerMs, scrollX: this.timeline.scrollX }
+    });
+  }
+  async _loadProject() {
+    const data = this.storage.load();
+    if (!data) return;
+    try {
+      if (data.settings) {
+        Object.assign(this.settings, data.settings);
+        document.getElementById('tb-fps').value = this.settings.fps;
+        document.getElementById('tb-width').value = this.settings.width;
+        document.getElementById('tb-height').value = this.settings.height;
+        const qVal = this.settings.quality <= 5 ? 1 : (this.settings.quality <= 15 ? 10 : 20);
+        this.settings.quality = qVal;
+        document.getElementById('tb-quality').value = qVal;
+        document.getElementById('tb-loop').checked = this.settings.loop;
+        this.preview.setSettings(this.settings);
+      }
+      if (data.libraryImages && data.libraryImages.length) {
+        for (const imgData of data.libraryImages) {
+          try { await this.library.restoreImage(imgData); } catch(e) { console.warn('Failed to restore image:', e); }
+        }
+      }
+      if (data.frames) {
+        this.frames = data.frames.filter(f => this.library.getImage(f.imageId));
+        this.bus.emit('frames:changed');
+      }
+      if (data.tlState) {
+        if (data.tlState.zoom) this.timeline.setZoom(data.tlState.zoom);
+      }
+      if (this.frames.length) this.toast.info('Proyecto restaurado');
+    } catch(e) {
+      console.warn('Error restoring project:', e);
+    }
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  window.app = new App();
+});
+</script>
+</body>
+</html>
